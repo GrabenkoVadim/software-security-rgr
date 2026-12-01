@@ -1,0 +1,10 @@
+.git
+.venv
+backups
+reports
+.env
+.env.*
+*.sqlite3
+**/__pycache__
+*.pyc
+apply_security_fixes.py

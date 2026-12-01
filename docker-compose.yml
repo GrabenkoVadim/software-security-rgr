@@ -1,0 +1,29 @@
+services:
+  django-vulnerable:
+    build: .
+    container_name: bpz-django-vulnerable
+    networks:
+      - audit-network
+    restart: "no"
+
+  proxy:
+    image: nginx:alpine
+    container_name: bpz-proxy
+    ports:
+      - "127.0.0.1:8000:8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - audit-network
+      - access-network
+    depends_on:
+      - django-vulnerable
+    restart: "no"
+
+networks:
+  audit-network:
+    driver: bridge
+    internal: true
+
+  access-network:
+    driver: bridge

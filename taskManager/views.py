@@ -18,7 +18,16 @@ import os
 import codecs
 
 from django.shortcuts import render, render_to_response, redirect
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.decorators import login_required
+from taskManager.access_control import (
+    can_manage_groups,
+    can_edit_project,
+    can_edit_task,
+    can_edit_profile,
+    can_edit_note
+)
 from django.utils import timezone
 from django.template import RequestContext
 from django.db import connection
@@ -109,7 +118,11 @@ def manage_projects(request):
 # A7 - Missing Function Level Access Control
 
 
+@login_required(login_url='/taskManager/login/')
 def manage_groups(request):
+    if not can_manage_groups(request.user):
+        return HttpResponseForbidden('Access denied')
+
 
     user = request.user
 
@@ -152,7 +165,7 @@ def manage_groups(request):
                     RequestContext(request))
 
         else:
-            if user.has_perm('can_change_group'):
+            if can_manage_groups(user):
                 return render_to_response(
                     'taskManager/manage_groups.html',
                     {
@@ -270,10 +283,16 @@ def task_create(request, project_id):
 # A4: Insecure Direct Object Reference (IDOR)
 
 
+@login_required(login_url='/taskManager/login/')
 def task_edit(request, project_id, task_id):
 
-    proj = Project.objects.get(pk=project_id)
-    task = Task.objects.get(pk=task_id)
+    proj = get_object_or_404(Project, pk=project_id)
+    task = get_object_or_404(
+        Task, pk=task_id, project=proj
+    )
+
+    if not can_edit_task(request.user, task):
+        return HttpResponseForbidden('Access denied')
 
     if request.method == 'POST':
 
@@ -347,9 +366,13 @@ def project_create(request):
 
 
 # A4: Insecure Direct Object Reference (IDOR)
+@login_required(login_url='/taskManager/login/')
 def project_edit(request, project_id):
 
-    proj = Project.objects.get(pk=project_id)
+    proj = get_object_or_404(Project, pk=project_id)
+
+    if not can_edit_project(request.user, proj):
+        return HttpResponseForbidden('Access denied')
 
     if request.method == 'POST':
 
@@ -551,11 +574,19 @@ def note_create(request, project_id, task_id):
 # A4: Insecure Direct Object Reference (IDOR)
 
 
+@login_required(login_url='/taskManager/login/')
 def note_edit(request, project_id, task_id, note_id):
 
-    proj = Project.objects.get(pk=project_id)
-    task = Task.objects.get(pk=task_id)
-    note = Notes.objects.get(pk=note_id)
+    proj = get_object_or_404(Project, pk=project_id)
+    task = get_object_or_404(
+        Task, pk=task_id, project=proj
+    )
+    note = get_object_or_404(
+        Notes, pk=note_id, task=task
+    )
+
+    if not can_edit_note(request.user, note):
+        return HttpResponseForbidden('Access denied')
 
     if request.method == 'POST':
 
@@ -707,9 +738,12 @@ def profile(request):
 # A8: Cross Site Request Forgery (CSRF)
 
 
-@csrf_exempt
+@login_required(login_url='/taskManager/login/')
 def profile_by_id(request, user_id):
-    user = User.objects.get(pk=user_id)
+    user = get_object_or_404(User, pk=user_id)
+
+    if not can_edit_profile(request.user, user):
+        return HttpResponseForbidden('Access denied')
 
     if request.method == 'POST':
         form = ProfileForm(request.POST, request.FILES)

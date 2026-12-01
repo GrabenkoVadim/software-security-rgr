@@ -64,3 +64,26 @@ db.sqlite3
 
 # Uploaded files
  uploads/
+
+# Local security audit files
+backups/
+.venv/
+.env
+.env.*
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+apply_security_fixes.py
+uploads/
+
+# Raw local audit reports
+reports/before/
+reports/manual/
+reports/after/*.json
+reports/after/*.txt
+reports/after/bandit-comparison.csv
+reports/regression/*
+!reports/regression/baseline-get.txt
+!reports/regression/after-final.txt
+!reports/regression/clean-build.txt

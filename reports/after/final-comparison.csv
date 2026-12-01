@@ -1,0 +1,6 @@
+"Check","Before","After"
+"Bandit HIGH","1","1"
+"Bandit MEDIUM","1","1"
+"Bandit LOW","3","8"
+"pip-audit","45","45"
+"detect-secrets","1","4"
